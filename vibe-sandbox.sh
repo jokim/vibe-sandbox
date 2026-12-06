@@ -49,6 +49,11 @@ args=(
     --setenv TERM "${TERM:-xterm-256color}"
     --setenv LANG "${LANG:-C.UTF-8}"
     --setenv GDM_LANG "$GDM_LANG"
+    --setenv SSL_CERT_FILE "/etc/ssl/certs/ca-certificates.crt"
+    --setenv SSL_CERT_DIR "/etc/ssl/certs"
+    --setenv VIBE_ENABLE_TELEMETRY "0"
+    --bind "$SCRIPT_DIR/config" "$SCRIPT_DIR/config"
+    --setenv VIBE_HOME "$SCRIPT_DIR/config/"
 )
 
 # Filesystem whitelist (extra paths on top of the system dirs above).
@@ -89,4 +94,4 @@ if [ "${VIBE_SANDBOX_DEBUG:-}" = "1" ]; then
     printf 'vibe\n' >&2
 fi
 
-exec "$BWRAP" "${args[@]}" vibe "$@"
+exec "$BWRAP" "${args[@]}" vibe --smart-approve "$@"
