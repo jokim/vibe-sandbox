@@ -1,0 +1,20 @@
+# Extra paths visible inside the sandbox, one per line: "<ro|rw> <path>".
+# "~" expands to your $HOME. The directory you run ./vibe-sandbox.sh from
+# is always bound read-write, on top of this list.
+#
+# Keep secrets out of here: ~/.vibe/.env and the system keyring are NOT
+# bound. The API key reaches vibe only via allowed-env.txt.
+
+# git identity for commits made inside the sandbox
+#ro ~/.gitconfig
+
+# vibe config, read-only (no .env, no keyring)
+ro ~/.vibe/config.toml
+ro ~/.vibe/local_projects.toml
+ro ~/.vibe/trusted_folders.toml
+
+# writable vibe state so sessions, logs and history keep working
+rw ~/.vibe/logs
+rw ~/.vibe/cache
+rw ~/.vibe/locks
+rw ~/.vibe/vibehistory

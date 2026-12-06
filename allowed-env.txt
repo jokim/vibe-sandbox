@@ -1,0 +1,9 @@
+# Environment variables passed into the sandbox, one name per line.
+# Only listed names are forwarded; everything else is dropped by --clearenv.
+# Values are read from your shell at launch time and never logged.
+
+#MISTRAL_API_KEY
+HTTP_PROXY
+HTTPS_PROXY
+NO_PROXY
+SSL_CERT_FILE

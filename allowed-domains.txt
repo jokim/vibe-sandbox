@@ -1,0 +1,17 @@
+# Egress domain allowlist for the sandboxed vibe, one domain per line.
+# Lines starting with "." match the domain and all its subdomains.
+# Consumed by the proxy setup described in AGENT.md — bubblewrap itself
+# cannot filter domains, only the proxy/DNS layer can.
+
+# Mistral API + console (auth, model calls, connector bootstrap)
+.api.mistral.ai
+.console.mistral.ai
+
+# vibe self-update checks (can also be disabled via config)
+.github.com
+.api.github.com
+.objects.githubusercontent.com
+
+# package installs, if vibe is allowed to pip/uv install anything
+# .pypi.org
+# .files.pythonhosted.org
