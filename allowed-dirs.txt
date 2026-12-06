@@ -8,6 +8,9 @@
 # git identity for commits made inside the sandbox
 #ro ~/.gitconfig
 
+# magic database for the `file` command (lives in /usr/share, not bound by default)
+ro /usr/share/misc
+
 # vibe config, read-only (no .env, no keyring)
 ro ~/.vibe/config.toml
 ro ~/.vibe/local_projects.toml

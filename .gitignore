@@ -1,4 +1,5 @@
 *~
 *.sw?
 
-.config/.env
+# Runtime state and secrets (API key in .env, session logs, history) — never commit.
+config/

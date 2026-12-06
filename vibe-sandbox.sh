@@ -12,6 +12,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BWRAP="${BWRAP:-/usr/bin/bwrap}"
 
+# Guard: $PWD is bound read-write inside the sandbox, so refuse to launch
+# from a sensitive directory. Override with VIBE_SANDBOX_ALLOW_PWD=1.
+case "$PWD" in
+    "$HOME"|"$HOME/.ssh"|"$HOME/.gnupg"|"/")
+        if [ "${VIBE_SANDBOX_ALLOW_PWD:-}" != "1" ]; then
+            echo "vibe-sandbox: refusing to launch from sensitive directory: $PWD" >&2
+            echo "vibe-sandbox: \$PWD is bound read-write inside the sandbox." >&2
+            echo "vibe-sandbox: cd into a project repo first, or set VIBE_SANDBOX_ALLOW_PWD=1 to override." >&2
+            exit 1
+        fi
+        ;;
+esac
+
 args=(
     # system runtime, read-only
     --ro-bind /lib /lib
@@ -21,7 +34,7 @@ args=(
     --ro-bind /usr/lib64 /usr/lib64
     --ro-bind /bin /bin
     --ro-bind /sbin /sbin
-    --bind /dev/null /dev/null
+    --dev-bind /dev/null /dev/null
     # vibe and its uv-managed python environment
     --ro-bind "$HOME/.local/bin" "$HOME/.local/bin"
     --ro-bind "$HOME/.local/share/uv" "$HOME/.local/share/uv"
@@ -44,12 +57,12 @@ args=(
     --clearenv
     --setenv PATH "$PATH"
     --setenv HOME "$HOME"
-    --setenv EDITOR "$EDITOR"
-    --setenv XDG_SESSION_DESKTOP "$XDG_SESSION_DESKTOP"
-    --setenv XDG_SESSION_TYPE "$XDG_SESSION_TYPE"
+    --setenv EDITOR "${EDITOR:-}"
+    --setenv XDG_SESSION_DESKTOP "${XDG_SESSION_DESKTOP:-}"
+    --setenv XDG_SESSION_TYPE "${XDG_SESSION_TYPE:-}"
     --setenv TERM "${TERM:-xterm-256color}"
     --setenv LANG "${LANG:-C.UTF-8}"
-    --setenv GDM_LANG "$GDM_LANG"
+    --setenv GDM_LANG "${GDM_LANG:-}"
     --setenv SSL_CERT_FILE "/etc/ssl/certs/ca-certificates.crt"
     --setenv SSL_CERT_DIR "/etc/ssl/certs"
     --setenv VIBE_ENABLE_TELEMETRY "0"
@@ -72,6 +85,16 @@ done < "$SCRIPT_DIR/allowed-dirs.txt"
 
 # The directory you launch from is always writable.
 args+=(--bind "$PWD" "$PWD")
+
+# Read-only on top of the rw binds above (bwrap lets later mounts win):
+# the launcher and policy files must not be modifiable from inside the
+# sandbox, even when $PWD is this directory, and the API key file is only
+# ever read by vibe.
+args+=(--ro-bind "$SCRIPT_DIR/vibe-sandbox.sh" "$SCRIPT_DIR/vibe-sandbox.sh")
+args+=(--ro-bind "$SCRIPT_DIR/allowed-dirs.txt" "$SCRIPT_DIR/allowed-dirs.txt")
+args+=(--ro-bind "$SCRIPT_DIR/allowed-env.txt" "$SCRIPT_DIR/allowed-env.txt")
+args+=(--ro-bind "$SCRIPT_DIR/allowed-domains.txt" "$SCRIPT_DIR/allowed-domains.txt")
+args+=(--ro-bind "$SCRIPT_DIR/config/.env" "$SCRIPT_DIR/config/.env")
 
 # Env passthrough, by name only.
 while IFS= read -r name || [ -n "$name" ]; do

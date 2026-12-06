@@ -19,7 +19,9 @@ cd /home/codemonkey/src/vibe-sandbox
 ```
 
 The directory you launch from is bound read-write inside the sandbox; vibe
-runs with its working directory there.
+runs with its working directory there. Because of that, the launcher refuses
+to start from a sensitive directory (`$HOME`, `~/.ssh`, `~/.gnupg`, `/`) —
+override with `VIBE_SANDBOX_ALLOW_PWD=1` if you really mean it.
 
 ## Files
 
@@ -29,7 +31,7 @@ runs with its working directory there.
 | `allowed-dirs.txt` | Filesystem whitelist: `ro <path>` / `rw <path>` lines, `~` expands. |
 | `allowed-env.txt` | Env vars forwarded into the sandbox, by name only. |
 | `allowed-domains.txt` | Egress domain allowlist, consumed by the proxy layer (below). |
-| `config/` | Sandboxed vibe home, bound rw and set as `VIBE_HOME`: `.env` (API key), `*.toml`, logs, history, caches. |
+| `config/` | Sandboxed vibe home, bound rw and set as `VIBE_HOME`: `.env` (API key), `*.toml`, logs, history, caches. Gitignored — never commit. |
 | `AGENT.md` | This document. |
 
 ## What is enforced, and where
@@ -39,7 +41,10 @@ runs with its working directory there.
   visible; everything else does not exist inside the sandbox. No capabilities
   (`bwrap` drops them and sets `no_new_privs`). The repo-local `config/` is
   bound rw and used as `VIBE_HOME`, so vibe reads its `.env`, config and
-  state from there instead of the real `~/.vibe`.
+  state from there instead of the real `~/.vibe`. On top of the rw binds,
+  the launcher re-binds itself, the three `allowed-*.txt` policy files and
+  `config/.env` read-only (bwrap lets later mounts win), so they cannot be
+  modified from inside the sandbox even when `$PWD` is this repo.
 - **Namespaces** — `--unshare-all` (PID, IPC, UTS, cgroup, user) plus
   `--share-net` (see network below), `--die-with-parent`, hostname set to
   `vibe-sandbox`. `/proc` is mounted, the repo's `tmp/` is a private tmpfs.
@@ -50,7 +55,10 @@ runs with its working directory there.
   (currently `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, `SSL_CERT_FILE`). The
   API key is no longer forwarded via env — `MISTRAL_API_KEY` is commented out
   in `allowed-env.txt`; it reaches vibe only through `config/.env` inside the
-  sandboxed `VIBE_HOME`. No other host secrets leak unless listed.
+  sandboxed `VIBE_HOME`. No other host secrets leak unless listed. Optional
+  vars (`EDITOR`, `XDG_SESSION_DESKTOP`, `XDG_SESSION_TYPE`, `GDM_LANG`) are
+  passed as `${VAR:-}` so the script does not fail under `set -u` when they
+  are unset in your shell.
 - **Network** — bwrap cannot filter domains, so egress control lives one
   layer up: run a local allowlist proxy (e.g. mitmproxy in allowlist mode,
   or squid with `acl` rules) on `127.0.0.1`, generate its allowlist from
@@ -133,8 +141,9 @@ runs with its working directory there.
 - Edit policy in the `allowed-*.txt` files, not in the script — the script
   should stay a dumb, auditable applier of the whitelists.
 - Never commit real secrets; `allowed-env.txt` holds names only and the API
-  key lives in `config/.env`. Warning: the `.gitignore` entry `.config/.env`
-  does not match `config/.env` — fix that before committing.
+  key lives in `config/.env`. The whole `config/` directory is covered by the
+  `config/` entry in `.gitignore` (an earlier `.config/.env` entry did not
+  match `config/.env` and has been replaced) — keep it that way.
 - Comply with the goal of giving the AI agent as little access as possible to
   still let it do its job, and warn the user if you see issues.
 - Keep the script's `bwrap` invocation inspectable: run
