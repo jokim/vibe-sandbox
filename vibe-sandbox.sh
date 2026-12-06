@@ -21,6 +21,7 @@ args=(
     --ro-bind /usr/lib64 /usr/lib64
     --ro-bind /bin /bin
     --ro-bind /sbin /sbin
+    --bind /dev/null /dev/null
     # vibe and its uv-managed python environment
     --ro-bind "$HOME/.local/bin" "$HOME/.local/bin"
     --ro-bind "$HOME/.local/share/uv" "$HOME/.local/share/uv"
